@@ -1,20 +1,4 @@
-<h1> 📡 ixi-U </h1>
-<ul>
-<li><a href="https://github.com/ixi-U/ixi-U-be/wiki/%F0%9F%9B%A0%EF%B8%8F-%EA%B8%B0%EC%88%A0-%EC%8A%A4%ED%83%9D-%EC%84%A0%ED%83%9D-%EC%9D%B4%EC%9C%A0"> 🛠️ 기술 스택 선택 이유</a></li>
-<li><a href="https://github.com/ixi-U/ixi-U-be/wiki/%F0%9F%93%91-Team-Convention"> 📑 Team Convention</a></li>
-<li><a href="https://github.com/ixi-U/ixi-U-be/wiki/%F0%9F%97%93%EF%B8%8F-%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8-%EC%9D%BC%EC%A0%95"> 🗓️ 프로젝트 일정 </a></li>
-<li><a href="https://github.com/ixi-U/ixi-U-be/wiki/%F0%9F%8F%97%EF%B8%8F-Graph-DB-%EC%84%A4%EA%B3%84"> 🏗️ Graph DB 설계 </a></li>
-<li><a href="https://github.com/ixi-U/ixi-U-be/wiki/%F0%9F%92%AC-AI-%EC%B1%97%EB%B4%87-%EA%B0%9C%EB%B0%9C"> 💬 AI 챗봇 개발</a></li>
-<li><a href="https://github.com/ixi-U/ixi-U-be/wiki/%F0%9F%9A%A8-%EA%B8%88%EC%B9%99%EC%96%B4-%ED%95%84%ED%84%B0%EB%A7%81-%EA%B0%9C%EB%B0%9C"> 🚨 금칙어 필터링 개발</a></li>
-<li><a href="https://github.com/ixi-U/ixi-U-be/wiki/%F0%9F%94%A7-Cypher-%EC%BF%BC%EB%A6%AC-%ED%8A%9C%EB%8B%9D"> 🔧 Cypher 쿼리 튜닝</a></li>
-<li><a href="https://github.com/ixi-U/ixi-U-be/wiki/%F0%9F%92%A8-Redis-%EC%BA%90%EC%8B%B1"> 💨 Redis 캐싱</a></li>
-<li><a href="https://github.com/ixi-U/ixi-U-be/wiki/%F0%9F%93%84-CypherDSL"> 📄 CypherDSL</a></li>
-<li><a href="https://github.com/ixi-U/ixi-U-be/wiki/%F0%9F%94%92-Social-Login-&-%EC%9D%B8%EC%A6%9D-%EC%9D%B8%EA%B0%80"> 🔐 Social Login & 인증/인가</a></li>
-<li><a href="https://github.com/ixi-U/ixi-U-be/wiki/%F0%9F%91%B7-%EC%9D%B8%ED%94%84%EB%9D%BC-&-CI-CD"> 👷 인프라 & CI/CD </a></li>
-
-</ul>
-
-# ✅ Git 컨벤션 가이드 (Commit / PR / Issue)</strong></h2>
+# ✅ Git 컨벤션 가이드 (Commit / PR / Issue)
 > 협업 효율을 높이고 일관된 작업 기록을 남기기 위해 아래와 같은 Git 컨벤션을 따릅니다.
 
 ## 🧷 이슈 작성 규칙
@@ -107,13 +91,272 @@ ex) [DP-77] feat: 로그인 기능 구현 #23
 - ✅ <code>fix: EVER-101 응답값에 status 추가 #55</code></li>
 - PR과 이슈 제목, 커밋 메시지의 형식을 통일해 팀원 간 이력을 쉽게 파악할 수 있도록 합니다.
 
-### Merge하기 전에 꼭 작업 브랜치에 Develop 먼저 머지하기
-#PR을 생성한 상태 || 작업 완료 후 PR 생성하기 전
+**Merge하기 전에 꼭 작업 브랜치에 Develop 먼저 머지하기**
+```
+# PR을 생성한 상태 || 작업 완료 후 PR 생성하기 전
 git checkout develop
 git pull
 git checkout {작업한 브랜치}
 git merge develop
-#Conflict 해결
+
+# Conflict 해결
 git push
-</code></pre>
-<!-- notionvc: a77d10d1-fb5a-4961-84db-54bef7464f61 -->
+```
+
+---
+
+# ✅ Code Convention
+
+## 공통
+- 파일 마지막줄 개행
+- 클래스/메서드 시작 후, return문 전에 개행
+
+## 변수명, 클래스명
+- repository save 결과 받을 때, saved + 엔티티 ex) savedUser
+- repository 복수 건 조회 시, s 붙여서 받기 ex) users
+- 전체조회 결과 받을 때는 all + 엔티티 ex) allUser
+
+## 메서드 네이밍 컨벤션
+- 컨트롤러, 서비스
+    - 생성할 때 : create
+    - 조회할 때 : 컨트롤러에서는 get, 서비스는 find
+    - 단건 조회 : get + 목적어 + by + 필드
+    - 여러건 조회 : get + 목적어s + by + 필드
+    - 전체 조회 : getAll + 목적어
+    - 수정할 때 : update
+    - 삭제할 때 : delete
+    - 엔티티 변경감지 관련 메소드는 set 말고 행위 명시, ex) updateName(String name)
+
+## 정적 팩토리 메서드
+- 메서드 내부 :
+    - 단순 Entity 생성 메서드(of, from) 경우 Builder를 이용해 생성한다.
+    - Request/Response 경우 new를 이용해 생성한다.
+    - 네이밍 :
+        - 파라미터 1개 : from파라미터()
+        - 파라미터 2개 이상 : of()
+        - from(), of() 모두 오버로드
+
+```java
+**// 정적 팩토리 메서드 선언법
+
+/* Entity */
+@Builder(private)
+	private Auth(Provider provider, AuthStatus status, Member member) {
+		this.provider = provider;
+		this.status = status;
+		this.member = member;
+	}
+
+	public static Auth of(Provider provider, AuthStatus status, Member member) {
+		return Auth.builder()
+			.provider(provider)
+			.status(status)
+			.member(member)
+			.build();
+	}
+	
+/* Rquest/Response Dto */**
+public record QuestionPostDetailResponse(
+	Long questionPostId,
+	String title,
+	String content,
+	List<String> imageUrls,
+	int reward,
+	String targetJobGroup,
+	MemberInfo memberInfo
+) {
+	public static QuestionPostDetailResponse of(
+		Long questionPostId,
+		String title,
+		String content,
+		List<String> imageUrls,
+		int reward,
+		String targetJobGroup,
+		Long memberId,
+		String nickname,
+		String memberJobGroup
+	) {
+		return new QuestionPostDetailResponse(
+			questionPostId,
+			title,
+			content,
+			imageUrls,
+			reward,
+			targetJobGroup,
+			MemberInfo.of(memberId, nickname, memberJobGroup)
+		);
+	}
+}
+```
+
+## DTO
+
+- 컨트롤러 ↔ 서비스 계층 데이터 전달 시 사용
+    - Record 클래스
+    - 네이밍 → 동사 + 목적어 + request or response, ex) CreateMemberRequest
+- Request, Response 패키지 나누기
+
+```java
+@Service
+@Transactional
+public class OrderService{
+	public **SaveOrderResponse** order(**SaveOrderRequest** request){
+		
+	}
+}
+```
+
+## 팩토리 메서드
+
+```java
+public static User of(final String name, final String email, final String provider){
+        
+        return User.builder()
+                .name(name)
+                .email(email)
+                .provider(provider)
+                .build();
+    }
+```
+
+## API 네이밍
+
+- 동사 들어가지 않기
+- 언더 바(_) 안쓰기
+- 계층 구분하기 (/)
+- 소문자로 작성
+
+## 코드 스타일
+
+- 네이버 헥데이 자바 포메터
+    - https://bestinu.tistory.com/64
+- github commit 전
+    - **src 디렉토리 클릭**
+    - window : ctrl + alt + L
+    - mac : command + option + l
+        - 컨벤션 ? 위에 두개 체크하고 run하고 commit
+        - 기능 단위 커밋하고 push
+    - 포맷팅 적용된 파일은 style commit 추가 후 push~
+
+## 예외처리 방식
+
+### GeneralException
+
+```java
+@RequiredArgsConstructor
+public class GeneralException extends RuntimeException {
+
+    private final BaseException exception;
+    
+    public String getCode() {
+        return exception.getCode();
+    }
+
+    public String getExceptionName() {
+
+        return exception.getExceptionName();
+    }
+
+    public HttpStatus getHttpStatus() {
+
+        return exception.getHttpStatus();
+    }
+
+    public String getMessage() {
+
+        return exception.getMessage();
+    }
+}
+```
+
+### 커스텀 예외 사용
+
+```java
+User user = userRepository.findById(userId)
+	.orElseThrow(new GeneralException(UserException.USER_NOT_FOUND));
+```
+
+### ExceptionResponse
+
+```java
+package com.ixi_U.common.exception;
+
+/**
+ * 공통 예외 응답 DTO
+ * @param name 발생한 예외 ENUM의 이름(ex. USER_NOT_FOUND)
+ * @param message 발생한 예외 메시지
+ */
+public record ExceptionResponse(String code, String status, String message) {
+
+}
+```
+
+### 예외 핸들링
+
+```java
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(GeneralException.class)
+    public ResponseEntity<ExceptionResponse> handleGeneralException(GeneralException e) {
+
+        return ResponseEntity.status(e.getHttpStatus())
+                .body(new ExceptionResponse(
+                        e.getCode(),
+                        e.getHttpStatus().name(),
+                        e.getMessage()
+                ));
+    }
+}
+```
+
+## 테스트 코드
+
+```java
+src
+ └── test
+     └── java
+         └── com.example.user.service
+             └── UserServiceTest.java
+```
+
+- 테스트 폴더 구조는 프로덕션 코드 구조와 동일하게 맞추기
+
+```java
+class UserServiceTest {
+
+    @Nested
+    class WhenUserExists {
+
+        @Test
+        void shouldReturnUser() { ... }
+    }
+
+    @Nested
+    class WhenUserDoesNotExist {
+
+        @Test
+        void shouldThrowException() { ... }
+    }
+}
+```
+
+- `@Nested` 어노테이션 적극 활용하여 메서드마다 해피 케이스/예외 케이스 묶을 것 → 관리 용이
+
+```java
+@Test
+void givenValidUserId_whenFindById_thenReturnsUser() {
+
+    // given
+    User user = new User("alice", "alice@example.com");
+    userRepository.save(user);
+
+    // when
+    User result = userService.findById(user.getId());
+
+    // then
+    assertThat(result.getName()).isEqualTo("alice");
+}
+```
+
+- 테스트 구조 컨벤션은 BDD 스타일로 작성
