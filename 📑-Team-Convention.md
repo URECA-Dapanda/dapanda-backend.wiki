@@ -243,29 +243,31 @@ public static User of(final String name, final String email, final String provid
 ### GeneralException
 
 ```java
+@Getter
+public class GlobalException extends RuntimeException {
+
+	private final ResultCode resultCode;
+
+	public GlobalException(ResultCode resultCode) {
+		super(resultCode.getMessage());
+		this.resultCode = resultCode;
+	}
+}
+
+```
+
+### Result Code
+
+```java
+Getter
 @RequiredArgsConstructor
-public class GeneralException extends RuntimeException {
+public enum ResultCode {
 
-    private final BaseException exception;
-    
-    public String getCode() {
-        return exception.getCode();
-    }
+	SUCCESS(HttpStatus.OK, 0, "정상 처리 되었습니다."),
 
-    public String getExceptionName() {
-
-        return exception.getExceptionName();
-    }
-
-    public HttpStatus getHttpStatus() {
-
-        return exception.getHttpStatus();
-    }
-
-    public String getMessage() {
-
-        return exception.getMessage();
-    }
+	private final HttpStatus status;
+	private final int code;
+	private final String message;
 }
 ```
 
@@ -273,22 +275,46 @@ public class GeneralException extends RuntimeException {
 
 ```java
 User user = userRepository.findById(userId)
-	.orElseThrow(new GeneralException(UserException.USER_NOT_FOUND));
+	.orElseThrow(new GeneralException(ResultCode.USER_NOT_FOUND));
 ```
 
-### ExceptionResponse
+### CommonResponse
 
 ```java
-package com.ixi_U.common.exception;
+@Getter
+public class CommonResponse<T> {
 
-/**
- * 공통 예외 응답 DTO
- * @param name 발생한 예외 ENUM의 이름(ex. USER_NOT_FOUND)
- * @param message 발생한 예외 메시지
- */
-public record ExceptionResponse(String code, String status, String message) {
+	private final int code;
+	private final String message;
 
+	@JsonInclude(JsonInclude.Include.NON_EMPTY)
+	private T data;
+
+	public CommonResponse(ResultCode resultcode) {
+
+		this.code = resultcode.getCode();
+		this.message = resultcode.getMessage();
+	}
+
+	public CommonResponse(ResultCode resultCode, String validationMessage) {
+
+		this.code = resultCode.getCode();
+		this.message = resultCode.getMessage() + "(" + validationMessage + ")";
+	}
+
+	protected CommonResponse(ResultCode resultcode, T data) {
+
+		this.code = resultcode.getCode();
+		this.message = resultcode.getMessage();
+		this.data = data;
+	}
+
+	public static <T> CommonResponse<T> success(T data) {
+
+		return new CommonResponse<>(ResultCode.SUCCESS, data);
+	}
 }
+
 ```
 
 ### 예외 핸들링
@@ -297,17 +323,29 @@ public record ExceptionResponse(String code, String status, String message) {
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(GeneralException.class)
-    public ResponseEntity<ExceptionResponse> handleGeneralException(GeneralException e) {
+	// GlobalException 발생 시 반환 형태
+	@ExceptionHandler(GlobalException.class)
+	public ResponseEntity<CommonResponse<Void>> handleException(GlobalException e) {
 
-        return ResponseEntity.status(e.getHttpStatus())
-                .body(new ExceptionResponse(
-                        e.getCode(),
-                        e.getHttpStatus().name(),
-                        e.getMessage()
-                ));
-    }
+		return ResponseEntity.status(e.getResultCode().getStatus())
+				.body(new CommonResponse<>(e.getResultCode()));
+	}
+
+	// Bean Validation 예외 핸들러
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	public ResponseEntity<CommonResponse<Void>> handleControllerValidationException(
+			MethodArgumentNotValidException e) {
+
+		String validationMessage = e.getBindingResult().getFieldErrors().stream()
+				.findFirst()
+				.map(fieldError -> fieldError.getField() + ": " + fieldError.getDefaultMessage())
+				.orElse("잘못된 요청입니다.");
+
+		return ResponseEntity.badRequest()
+				.body(new CommonResponse<>(ResultCode.INVALID_PARAMETER, validationMessage));
+	}
 }
+
 ```
 
 ## 테스트 코드
@@ -323,10 +361,13 @@ src
 - 테스트 폴더 구조는 프로덕션 코드 구조와 동일하게 맞추기
 
 ```java
+@ExtendWith(MockitoExtension.class)
+@DisplayName("서비스 테스트")
 class UserServiceTest {
 
     @Nested
     class WhenUserExists {
+
 
         @Test
         void shouldReturnUser() { ... }
