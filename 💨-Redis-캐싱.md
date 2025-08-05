@@ -1,4 +1,4 @@
-# 1. 문제 분석 및 원인 파악
+22# 1. 문제 분석 및 원인 파악
 
 - 기존 구조에서는 모든 조회 요청마다 DB를 직접 호출하는 방식으로 동작
 - 특히 상품 목록은 진입 시마다 반복 호출되며 결과적으로 **쿼리 부하 증가 + 응답 지연(latency)** 문제가 발생
@@ -74,15 +74,16 @@
       <tr>
         <td><strong>RECENT</strong></td>
         <td>
-          <img src="https://github.com/user-attachments/assets/ec76e445-a7a0-418b-b972-06c3acfd095d" width="500">
+          <img src="https://github.com/user-attachments/assets/5808a7af-0f6e-453e-aab3-ec3bf772ed98" width="500">
         </td>
         <td>
+          <img src="https://github.com/user-attachments/assets/5808a7af-0f6e-453e-aab3-ec3bf772ed98" width="500">
         </td>
       </tr>
       <tr>
         <td><strong>PRICE_ASC</strong></td>
         <td>
-          <img src="https://github.com/user-attachments/assets/3b12ec3b-850d-477b-8a8a-434f7ba98242" width="500">
+          <img src="https://github.com/user-attachments/assets/8a5ad36a-4681-4008-a526-49793e236755" width="500">
         </td>
         <td>
         </td>
@@ -90,6 +91,7 @@
       <tr>
         <td><strong>AMOUNT_ASC</strong>
         <td>
+          <img src="https://github.com/user-attachments/assets/0705e4fe-522f-4861-af66-5febd163d01b" width="500"/>
         </td>
         <td>
         </td>
@@ -97,6 +99,7 @@
       <tr>
         <td><strong>AMOUNT_DESC</strong></td>
         <td>
+          <img src="https://github.com/user-attachments/assets/c292707f-49cd-41c1-8fb2-e0d50cd4b42b" width="500">
         </td>
         <td>
         </td>
