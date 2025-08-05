@@ -12,7 +12,7 @@
 
 **➡️ 캐시 효율이 가장 높은 엔드포인트가 상품 목록이므로 우선 적용함**
 
----
+<br>
 
 # 2. 개선 전략 및 실행 과정
 
@@ -36,6 +36,8 @@
 
 ## 2) Redis TTL
 
+<br>
+
 
 # 3. 성능 테스트
 
@@ -47,17 +49,11 @@
 - **Dataset**: 상품 목록 약 5,000개
 - **검증 목표**: TPS, 평균 응답 시간, 캐시 히트율 비교
 
-부하 설정 근거
-LG U+ 사이트 일일 방문자: 약 25,200명
-평균 세션(5분) 동시접속자: (25,200 × 300) ÷ 86,400 ≈ 87.5명
-피크 계수(1.52) 적용 시: 135~175명
-안정성 검증을 위해 1분 1,000명 환경으로 설정
-
 ## 2) 테스트 시나리오
 - **Baseline (Pre-Cache)**: 캐시 미적용
 - **Optimized (With Cache)**: 캐시 적용
 
-> ※ 동일한 스레드, 요청 빈도, 파라미터 조건으로 비교
+> ※ 동일한 스레드 수와 요청 빈도로 테스트를 수행하였으며, cursorId는 1부터 5000까지 100씩 증가시키며 페이징 요청이 고르게 분포되도록 구성한 후 CSV에 저장하여 측정
 
 ## 3) 결과
 
@@ -78,37 +74,31 @@ LG U+ 사이트 일일 방문자: 약 25,200명
       <tr>
         <td><strong>RECENT</strong></td>
         <td>
-          <img src="https://github.com/user-attachments/assets/5784f6d6-8b32-40c8-a596-696950da99d9" width="500">
+          <img src="https://github.com/user-attachments/assets/ec76e445-a7a0-418b-b972-06c3acfd095d" width="500">
         </td>
         <td>
-          <img src="https://github.com/user-attachments/assets/d6ae5067-6225-40b4-9c85-690364a2c8f4" width="500">
         </td>
       </tr>
       <tr>
         <td><strong>PRICE_ASC</strong></td>
         <td>
-          <img src="https://github.com/user-attachments/assets/21008af961ff-4149-aa5e-c92173362ba4" width="500">
+          <img src="https://github.com/user-attachments/assets/3b12ec3b-850d-477b-8a8a-434f7ba98242" width="500">
         </td>
         <td>
-          <img src="https://github.com/user-attachments/assets/c267ccc0-e998-4eef-aff6-3a41fbcfda74" width="500">
         </td>
       </tr>
       <tr>
         <td><strong>AMOUNT_ASC</strong>
         <td>
-          <img src="https://github.com/user-attachments/assets/a76bbde1-7be9-42db-bd3e-02db7c90c570" width="500">
         </td>
         <td>
-          <img src="https://github.com/user-attachments/assets/15359c98-cecb-45c1-8921-bc7313efcf27" width="500">
         </td>
       </tr>
       <tr>
         <td><strong>AMOUNT_DESC</strong></td>
         <td>
-          <img src="https://github.com/user-attachments/assets/63bb81e8-c438-4fa9-8db3-67ad1ac84289" width="500">
         </td>
         <td>
-          <img src="https://github.com/user-attachments/assets/2fb979d3-ef94-4afe-826a-6556be224785" width="500">
         </td>
       </tr>
     </tbody>
