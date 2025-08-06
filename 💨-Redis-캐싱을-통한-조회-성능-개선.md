@@ -1,20 +1,36 @@
 # 1. 문제 분석 및 원인 파악
 
-- 기존 구조에서는 모든 조회 요청마다 DB를 직접 호출하는 방식으로 동작한다.
-- 특히 상품 목록은 **사용자 진입 시마다 반복적으로 호출**되며 결과적으로 다음 문제가 발생한다:
+- 기존 구조에서는 모든 조회 요청마다 DB를 직접 호출하는 방식으로 동작
+- 특히 상품 목록은 **사용자 진입 시마다 반복적으로 호출**되며 결과적으로 다음 문제가 발생
   - **DB 쿼리 부하 증가**
   - **응답 지연(Latency)**
 
-- 실사용자 테스트 당시 약 **70명의 사용자**, **50개의 상품 게시물**이 존재하던 상황에서  
-  → 모바일 데이터 상품과 와이파이 상품 각각 최대 **780ms, 2.39s 의 응답 지연**이 발생했다.
-  → 따라서 해당 구간이 병목 구간임을 식별
+- 실사용자 테스트 당시 약 **70명의 사용자**, **50개의 상품 게시물**이 존재하던 상황에서 모바일 데이터 상품과 와이파이 상품 각각 최대 **780ms, 2.39s 의 응답 지연**이 발생
+  
+  &rarr; 따라서 해당 구간이 병목 구간임을 식별
 
-- 반면 상품의 **등록/수정/삭제 요청은 빈도가 낮고**, **조회는 빈도가 압도적으로 높아** 캐싱 적용 시 이점이 뚜렷할 것으로 판단된다.
+<table border="1" cellpadding="10" cellspacing="0" style="border-collapse: collapse; text-align: center;">
+    <thead>
+      <tr>
+        <th>모바일 데이터 상품 최대 응답 시간</th>
+        <th>와이파이 상품 최대 응답 시간</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <img src="https://github.com/user-attachments/assets/9e4efafc-3f76-46b4-8fd9-de13dcf99d19" width="800">
+        </td>
+        <td>
+          <img src="https://github.com/user-attachments/assets/b053de0e-48d3-4f66-8aa7-403e2bfe560a" width="800">
+        </td>
+      </tr>
+    </tbody>
+  </table>
 
-- 이에 따라, **정렬 조건 및 페이징 커서(cursorId)** 기반으로 반복되는 **조회 API 응답 캐싱 전략**을 적용하기로 결정했다.
+- 반면 상품의 **등록/수정/삭제 요청은 빈도가 낮고**, **조회는 빈도가 압도적으로 높아** 캐싱 적용 시 이점이 뚜렷할 것으로 판단
 
-<img width="1470" height="799" alt="Screenshot 2025-08-05 at 9 10 37 AM" src="https://github.com/user-attachments/assets/b053de0e-48d3-4f66-8aa7-403e2bfe560a" />
-<img width="1470" height="795" alt="Screenshot 2025-08-05 at 9 10 18 AM" src="https://github.com/user-attachments/assets/9e4efafc-3f76-46b4-8fd9-de13dcf99d19" />
+- 이에 따라, **정렬 조건 및 페이징 커서(cursorId)** 기반으로 반복되는 **조회 API 응답 캐싱 전략**을 적용하기로 결정
 
 ### 왜 상품 목록 조회에만 캐싱을 적용했을까?
 
@@ -48,6 +64,9 @@
 
 ## 2) Redis TTL
 
+조회 빈도, 데이터 특성에 맞춰 캐시 유지 시간 설정
+- 예) 기본 TTL 30분, 거리 정렬 전용 캐시만 5분
+
 <br>
 
 
@@ -59,7 +78,7 @@
 - **Ramp-up period**: 30초
 - **Test Duration**: 60초
 - **Dataset**: 상품 목록 약 5,000개
-- **검증 목표**: TPS, 평균 응답 시간, 캐시 히트율 비교
+- **측정 지표**: TPS, 평균 응답 시간, 캐시 히트율 비교
 
 ## 2) 테스트 시나리오
 - **Baseline (Pre-Cache)**: 캐시 미적용
@@ -133,3 +152,83 @@
 
 ### (2) 와이파이
 
+<br>
+<details>
+  <summary><strong>📊 캐시 적용 전후 성능 비교 결과 보기</strong></summary>
+  <br />
+  <table border="1" cellpadding="10" cellspacing="0" style="border-collapse: collapse; text-align: center;">
+    <thead>
+      <tr>
+        <th>정렬 조건</th>
+        <th>캐시 적용 전</th>
+        <th>캐시 적용 후</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>PRICE_ASC</strong></td>
+        <td>
+          <img src="https://github.com/user-attachments/assets/81ffab56-c02b-48a2-be6a-92d8cd24fe36" width="500">
+        </td>
+        <td>
+          <img src="https://github.com/user-attachments/assets/3c4803c5-71a7-458b-8dff-aa59ff80f075" width="500">
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</details>
+
+| 정렬 조건 | 평균 응답 시간 | TPS | 캐시 히트율 |
+|---|---|---|---|
+| 가격 낮은순 | 98 → 12 **(87.76%↓)** | 241.6 → 310.4 **(28.47%↑)** | 99.47%  |
+
+# 4. 거리 정렬(Wi-Fi) 추가 개선 방안
+
+## 1) 문제 분석 및 원인 파악
+- 실사용자를 받았을 때 와이파이 상품 목록 조회에서 2초 응답 지연
+- 거리 기준 오름차순 정렬 결과는 사용자의 위도/경도에 따라 거리를 매번 계산하기 때문에 응답 시간이 지연된 것으로 추정
+- 거리 기준 오름차순 정렬 결과는 사용자의 위도/경도에 따라 매번 달라지기 때문에 일반적인 의미에서의 캐싱(“모든 사용자에 대해 한 번만 계산 후 계속 재사용”)은 읽기 비용(네트워크+메모리 접근)조차 더 크거나 같을 수 있다고 판단
+
+## 2) 도입 고려 방안
+
+### (1) 개별 사용자 위치 기반 캐싱
+- 매 요청이 완전히 새로운 위치라 하더라도 “동일 사용자” 정도의 짧은 시간(10~30초) 내 재요청을 대비해 캐시해두고 TTL이 지나면 자동 만료되도록 설정.
+
+### (2) GIS 활용
+- MySQL GIS, PostGIS 등으로 거리 계산 성능 최적화
+
+### (3) 영역(타일) 기반 캐싱
+- 전체 지도를 일정 크기의 그리드(예: 1km×1km)로 나눠 각 격자(tile)에 대해 대표 위치(센터)로 계산된 정렬 결과만 캐싱
+- 사용자가 같은 타일 내에 있으면 캐시를 활용하고 타일을 벗어나면 새로 계산
+
+&rarr; 현재는 시간적 요소를 고려하여 1번을 우선 적용
+
+## 3) 결과
+
+<table border="1" cellpadding="10" cellspacing="0" style="border-collapse: collapse; text-align: center;">
+    <thead>
+      <tr>
+        <th>캐싱 적용 전</th>
+        <th>캐싱 적용 후</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <img src="https://github.com/user-attachments/assets/493b095e-79ef-493a-b9ed-212432bde8d1" width="800">
+        </td>
+        <td>
+          <img src="https://github.com/user-attachments/assets/1edbf21b-1a35-45a6-98f6-cb35a33083f7" width="800">
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+<br>
+
+> **평균 응답 시간 96.62%** 및 **TPS 200.8%** 개선 확인
+
+# 5. 결론
+- 캐시 적용으로 응답 지연 대폭 감소, TPS 증가, 높은 캐시 히트율 확보
+- 와이파이 거리 정렬 부분도 사용자별 캐싱으로 성능 개선 가능
+- 향후 GIS 도입을 통해 추가 최적화 예정
